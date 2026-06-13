@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capri Assistant</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --capri-red: rgba(226, 33, 40, 1);
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--capri-red);
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .capri-logo {
+      width: 180px;
+      height: 180px;
+      margin: 3rem auto 1rem;
+      background: rgba(255, 255, 255, 0.05) url("{{ url_for('static', filename='logo.png') }}") center/contain no-repeat;
+      border-radius: 50%;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+      transition: transform .3s ease;
+    }
+
+    .capri-logo:hover {
+      transform: scale(1.05);
+    }
+
+    .mic-button {
+      background: white;
+      color: var(--capri-red);
+      border-radius: 50%;
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin: 1.5rem auto;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+    }
+
+    .center-text {
+      width: 90%;
+      margin: 0 auto 1rem;
+      padding: .5rem 1rem;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      color: black;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .75rem;
+      margin-bottom: 2rem;
+      padding: 0 1rem;
+    }
+
+    .action-buttons button {
+      background: white;
+      color: var(--capri-red);
+      border: none;
+      border-radius: 12px;
+      aspect-ratio: 1/1;
+      flex: 1 1 calc(33.333% - .75rem);
+      min-width: 60px;
+      max-width: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: .9rem;
+      cursor: pointer;
+    }
+
+    @media (max-width:768px) {
+      .action-buttons button {
+        flex: 1 1 calc(50% - .5rem);
+      }
+    }
+
+    @media (max-width:576px) {
+      .action-buttons button {
+        flex: 1 1 100%;
+      }
+    }
+
+    .chat-view {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: white;
+      z-index: 10;
+      flex-direction: column;
+    }
+
+    .chat-header {
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .chat-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: black;
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    .chat-bubble {
+      max-width: 80%;
+      padding: .6rem .9rem;
+      border-radius: 1rem;
+      margin-bottom: .5rem;
+      font-size: .95rem;
+      word-wrap: break-word;
+    }
+
+    .user-message {
+      background: #f8f9fa;
+      color: #000;
+      margin-left: auto;
+      border: 1px solid var(--capri-red);
+    }
+
+    .bot-message {
+      background: var(--capri-red);
+      color: white;
+      margin-right: auto;
+    }
+
+    .chat-input {
+      padding: .75rem;
+      border-top: 1px solid #ddd;
+      display: flex;
+      gap: .5rem;
+      background: #fff;
+      align-items: center;
+    }
+
+    .chat-input input {
+      flex-grow: 1;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+      padding: .5rem 1rem;
+      font-size: 1rem;
+    }
+
+    .chat-input button {
+      background-color: var(--capri-red);
+      color: white;
+      border: none;
+      padding: .5rem .75rem;
+      border-radius: 20px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .emoji-btn,
+    .voice-btn {
+      background: var(--capri-red);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="start-screen" class="text-center">
+    <div class="capri-logo"></div>
+    <div class="mic-button" onclick="startVoiceRecognition()"><i class="fas fa-microphone"></i></div>
+    <input id="voiceText" class="center-text" placeholder=""
+      onkeydown="if(event.key==='Enter'){sendMessage(voiceText.value)}" />
+    <div class="action-buttons">
+      <button id="btnGondola"></button>
+      <button id="btnOnline"></button>
+      <button id="btnBaños"></button>
+      <button id="btnChat"></button>
+      <button id="btnLang" class="lang-switch"></button>
+    </div>
+  </div>
+  <div id="chat-screen" class="chat-view">
+    <div class="chat-header">
+      <div id="chatTitle" class="chat-title"></div>
+      <button class="close-btn" onclick="closeChat()"><span id="closeText"></span></button>
+    </div>
+    <div id="chatBox" class="chat-box"></div>
+    <div class="chat-input">
+      <input id="userInput" type="text" placeholder="" onkeydown="if(event.key==='Enter'){sendMessage()}" />
+      <button id="sendBtn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+      <button class="emoji-btn"><i class="fas fa-smile"></i></button>
+      <button class="voice-btn" onclick="startVoiceRecognition()"><i class="fas fa-microphone"></i></button>
+    </div>
+  </div>
+  <script>
+    const startScreen = document.getElementById('start-screen');
+    const chatScreen = document.getElementById('chat-screen');
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+    const voiceText = document.getElementById('voiceText');
+    const btnLang = document.getElementById('btnLang');
+
+    const translations = {
+      en: {voicePlaceholder: 'Where are the baños?', gondola: 'Search Gondola', online: 'Shop Online', bathrooms: 'Find Bathrooms', chatUs: 'Chat with us', chatTitle: 'Capi 🟢', typeMsg: 'Type a message...', send: 'Send', close: 'Close', connectionError: 'Connection error.'},
+      es: {voicePlaceholder: '¿Dónde están los baños?', gondola: 'Buscar en Góndola', online: 'Shopper Online', bathrooms: 'Buscar Baños', chatUs: 'Chatea con nosotros', chatTitle: 'Capi 🟢', typeMsg: 'Escribe un mensaje...', send: 'Enviar', close: 'Cerrar', connectionError: 'Error de conexión.'}
+    };
+    let preferredLang = 'es';
+
+    function speak(text) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = preferredLang === 'es' ? 'es-ES' : 'en-US';
+      speechSynthesis.speak(utter);
+    }
+
+    function applyTranslations() {
+      const t = translations[preferredLang];
+      voiceText.placeholder = t.voicePlaceholder;
+      userInput.placeholder = t.typeMsg;
+      document.getElementById('closeText').innerText = t.close;
+      document.getElementById('chatTitle').innerText = t.chatTitle;
+      [{id: 'btnGondola', text: t.gondola}, {id: 'btnOnline', text: t.online}, {id: 'btnBaños', text: t.bathrooms}, {id: 'btnChat', text: t.chatUs}].forEach(b => {
+        const btn = document.getElementById(b.id);
+        btn.innerText = b.text;
+        btn.onclick = () => sendMessage(b.text);
+      });
+      btnLang.innerText = preferredLang === 'es' ? 'EN' : 'ES';
+      btnLang.onclick = () => {preferredLang = preferredLang === 'es' ? 'en' : 'es'; applyTranslations();};
+    }
+
+    function addMessage(msg, sender) {
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble ' + (sender === 'user' ? 'user-message' : 'bot-message');
+      bubble.innerText = msg;
+      chatBox.appendChild(bubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      if (sender === 'bot') speak(msg);
+    }
+
+    async function sendMessage(predefined) {
+      const msg = predefined || userInput.value.trim(); if (!msg) return;
+      startScreen.style.display = 'none'; chatScreen.style.display = 'flex'; addMessage(msg, 'user'); userInput.value = '';
+      try {
+        const res = await fetch('/send_message', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({message: msg, language: preferredLang})});
+        const data = await res.json();
+        addMessage(data.response, 'bot');
+      } catch (e) {
+        addMessage(translations[preferredLang].connectionError, 'bot');
+      }
+    }
+
+    function closeChat() {chatScreen.style.display = 'none'; startScreen.style.display = 'block'; chatBox.innerHTML = '';}
+
+    function startVoiceRecognition() {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = preferredLang === 'es' ? 'es-ES' : 'en-US';
+      recognition.start();
+      recognition.onresult = e => sendMessage(e.results[0][0].transcript);
+    }
+
+    applyTranslations();
+  </script>
+</body>
+
+</html>
